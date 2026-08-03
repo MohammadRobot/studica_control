@@ -2,6 +2,7 @@
 
 ROS 2 control server for Studica robot components (IMU, ultrasonic, servo, Titan, etc.).
 This package wraps the Studica VMXPi driver library and publishes ROS topics/services.
+It also keeps local drive/odometry additions for differential and mecanum robots.
 
 ## Attribution
 
@@ -35,8 +36,26 @@ source install/setup.bash
 Hardware components are configured in:
 
 - `config/params.yaml`
+- `config/params_sensors.yaml` for sensor-only bringup
 
 Enable or disable components by setting `enabled: true/false` under each section.
+
+Available hardware components include Cobra, duty-cycle encoder, DIO, encoder, IMU,
+Light Tower, Parsec, Servo, Sharp, Titan, Ultrasonic, and the always-on Power
+monitor. The Power component publishes `/battery_state`; configure only
+`power.battery_count`.
+
+Parsec is disabled by default. Enable `parsec.enabled` and configure a sensor
+entry with `transport: "can"` or `transport: "usb"`. Optional outputs are
+`zones`, `grid`, and `pointcloud`; `/parsec/min_range` is always published.
+
+Light Tower is disabled by default. Enable `light_tower.enabled` and set the
+five VMX pins for continuous, red, green, yellow, and buzzer outputs.
+
+The standalone Titan component now also exposes upstream-style per-motor topics:
+`/<name>/m_N/cmd`, `/<name>/m_N/encoder`, `/<name>/m_N/rpm`, optional
+`/<name>/m_N/angle`, and optional limit switch topics. The legacy
+`titan.<name>.topic` encoder-count array publisher is still available.
 
 ### Titan Control Modes
 

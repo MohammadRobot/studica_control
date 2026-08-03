@@ -11,7 +11,10 @@
 #include "studica_ros2_control/encoder_component.h"
 //#include "studica_ros2_control/gamepad_component.h"
 #include "studica_ros2_control/imu_component.h"
+#include "studica_ros2_control/light_tower_component.h"
 #include "studica_ros2_control/mecanum_drive_component.h"
+#include "studica_ros2_control/parsec_component.h"
+#include "studica_ros2_control/power_component.h"
 #include "studica_ros2_control/servo_component.h"
 #include "studica_ros2_control/sharp_component.h"
 #include "studica_ros2_control/titan_component.h"
@@ -37,9 +40,11 @@ public:
         this->declare_parameter<bool>("diff_drive_component.enabled", false);
         this->declare_parameter<bool>("dio.enabled", false);
         this->declare_parameter<bool>("encoder.enabled", false);
+        this->declare_parameter<bool>("light_tower.enabled", false);
         //this->declare_parameter<bool>("gamepad.enabled", false);
         this->declare_parameter<bool>("imu.enabled", false);
         this->declare_parameter<bool>("mecanum_drive_component.enabled", false);
+        this->declare_parameter<bool>("parsec.enabled", false);
         this->declare_parameter<bool>("servo.enabled", false);
         this->declare_parameter<bool>("sharp.enabled", false);
         this->declare_parameter<bool>("titan.enabled", false);
@@ -50,14 +55,19 @@ public:
             return false;
         }
 
+        auto power_node = studica_ros2_control::Power::initialize(this, vmx_);
+        component_nodes.push_back(power_node);
+
         bool cobra_enabled = this->get_parameter("cobra.enabled").as_bool();
         bool duty_cycle_enabled = this->get_parameter("duty_cycle.enabled").as_bool();
         bool diff_drive_enabled = this->get_parameter("diff_drive_component.enabled").as_bool();
         bool dio_enabled = this->get_parameter("dio.enabled").as_bool();
         bool encoder_enabled = this->get_parameter("encoder.enabled").as_bool();
+        bool light_tower_enabled = this->get_parameter("light_tower.enabled").as_bool();
         //bool gamepad_enabled = this->get_parameter("gamepad.enabled").as_bool();
         bool imu_enabled = this->get_parameter("imu.enabled").as_bool();
         bool mecanum_drive_enabled = this->get_parameter("mecanum_drive_component.enabled").as_bool();
+        bool parsec_enabled = this->get_parameter("parsec.enabled").as_bool();
         bool servo_enabled = this->get_parameter("servo.enabled").as_bool();
         bool sharp_enabled = this->get_parameter("sharp.enabled").as_bool();
         bool titan_enabled = this->get_parameter("titan.enabled").as_bool();
@@ -105,11 +115,21 @@ public:
             component_nodes.push_back(imu_node);
         }
 
+        if (light_tower_enabled) {
+            auto light_tower_node = studica_ros2_control::LightTower::initialize(this, vmx_);
+            component_nodes.push_back(light_tower_node);
+        }
+
         if (mecanum_drive_enabled) {
             auto odom = studica_ros2_control::MecanumOdometry::initialize(this);
             auto mecanum_drive_node = studica_ros2_control::MecanumDrive::initialize(this, odom, vmx_);
             component_nodes.push_back(odom);
             component_nodes.push_back(mecanum_drive_node);
+        }
+
+        if (parsec_enabled) {
+            auto parsec_nodes = studica_ros2_control::Parsec::initialize(this, vmx_);
+            component_nodes.insert(component_nodes.end(), parsec_nodes.begin(), parsec_nodes.end());
         }
 
         if (servo_enabled) {

@@ -32,9 +32,12 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
     "msg/DutyCycleEncoderMsg.msg"
     "msg/EncoderMsg.msg"
     "msg/InitializeParams.msg"
+    "msg/ParsecZoneMsg.msg"
     "srv/ControlImu.srv"
     "srv/SetData.srv"
+    DEPENDENCIES std_msgs
   )
+  rosidl_get_typesupport_target(cpp_typesupport_target "${PROJECT_NAME}" "rosidl_typesupport_cpp")
 endif()
 
 set(dependencies
@@ -103,6 +106,11 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
   target_link_libraries(imu_component studica_drivers::studica_drivers)
   rclcpp_components_register_nodes(imu_component "studica_ros2_control::Imu")
 
+  add_library(light_tower_component SHARED src/components/light_tower_component.cpp)
+  ament_target_dependencies(light_tower_component ${dependencies})
+  target_link_libraries(light_tower_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
+  rclcpp_components_register_nodes(light_tower_component "studica_ros2_control::LightTower")
+
   add_library(mecanum_drive_component SHARED src/components/mecanum_drive_component.cpp)
   ament_target_dependencies(mecanum_drive_component ${dependencies})
   target_link_libraries(mecanum_drive_component studica_drivers::studica_drivers)
@@ -110,6 +118,16 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
 
   add_library(mecanum_drive_odometry SHARED src/components/mecanum_drive_odometry.cpp)
   ament_target_dependencies(mecanum_drive_odometry ${dependencies})
+
+  add_library(parsec_component SHARED src/components/parsec_component.cpp)
+  ament_target_dependencies(parsec_component ${dependencies})
+  target_link_libraries(parsec_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
+  rclcpp_components_register_nodes(parsec_component "studica_ros2_control::Parsec")
+
+  add_library(power_component SHARED src/components/power_component.cpp)
+  ament_target_dependencies(power_component ${dependencies})
+  target_link_libraries(power_component studica_drivers::studica_drivers)
+  rclcpp_components_register_nodes(power_component "studica_ros2_control::Power")
 
   add_library(servo_component SHARED src/components/servo_component.cpp)
   ament_target_dependencies(servo_component ${dependencies})
@@ -123,7 +141,7 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
 
   add_library(titan_component SHARED src/components/titan_component.cpp)
   ament_target_dependencies(titan_component ${dependencies})
-  target_link_libraries(titan_component studica_drivers::studica_drivers)
+  target_link_libraries(titan_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
   rclcpp_components_register_nodes(titan_component "studica_ros2_control::Titan")
 
   add_library(ultrasonic_component SHARED src/components/ultrasonic_component.cpp)
@@ -142,8 +160,11 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
     dio_component
     encoder_component
     imu_component
+    light_tower_component
     mecanum_drive_component
     mecanum_drive_odometry
+    parsec_component
+    power_component
     servo_component
     sharp_component
     titan_component
@@ -158,14 +179,15 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
     dio_component
     encoder_component
     imu_component
+    light_tower_component
     mecanum_drive_component
+    parsec_component
+    power_component
     servo_component
     sharp_component
     titan_component
     ultrasonic_component
   )
-
-  rosidl_get_typesupport_target(cpp_typesupport_target "${PROJECT_NAME}" "rosidl_typesupport_cpp")
 
   add_executable(manual_composition src/manual_composition.cpp)
   target_link_libraries(manual_composition
@@ -177,8 +199,11 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
     encoder_component
     gamepad_component
     imu_component
+    light_tower_component
     mecanum_drive_component
     mecanum_drive_odometry
+    parsec_component
+    power_component
     servo_component
     sharp_component
     titan_component

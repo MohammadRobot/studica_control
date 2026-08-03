@@ -3,6 +3,9 @@
 
 control_server:
   ros__parameters:
+    power:
+      battery_count: 1
+
     cobra:
       enabled: false
       sensors: ["cobra"]
@@ -86,6 +89,16 @@ control_server:
       name: "imu"
       topic: "imu"
 
+    light_tower:
+      enabled: false
+      name: "light_tower"
+      pin_continuous: 0
+      pin_red: 1
+      pin_green: 2
+      pin_yellow: 3
+      pin_buzzer: 4
+      default_blink_hz: 1.0
+
     mecanum_drive_component:
       enabled: false
       name: "mecanum_drive_controller"
@@ -110,6 +123,17 @@ control_server:
       use_imu: false
       imu_topic: "imu"
       topic: "odom"
+
+    parsec:
+      enabled: false
+      sensors: ["parsec"]
+      parsec:
+        transport: "can"
+        can_id: 5
+        serial_port: "/dev/ttyACM0"
+        frame_id: "parsec_link"
+        publish_rate_hz: 15
+        publish_outputs: ["zones", "grid", "pointcloud"]
 
     servo:
       enabled: false
@@ -136,6 +160,34 @@ control_server:
         can_id: 42
         motor_freq: 15600
         topic: "titan_encoders"
+        encoder_rate_hz: 20
+        motor_update_rate_hz: 50
+        limit_switches: false
+        enable_freshness: false
+        m_0:
+          encoder_mode: "quadrature"
+          dist_per_tick: 1.0
+          invert_motor: false
+          invert_encoder: false
+          invert_rpm: false
+        m_1:
+          encoder_mode: "quadrature"
+          dist_per_tick: 1.0
+          invert_motor: false
+          invert_encoder: false
+          invert_rpm: false
+        m_2:
+          encoder_mode: "quadrature"
+          dist_per_tick: 1.0
+          invert_motor: false
+          invert_encoder: false
+          invert_rpm: false
+        m_3:
+          encoder_mode: "quadrature"
+          dist_per_tick: 1.0
+          invert_motor: false
+          invert_encoder: false
+          invert_rpm: false
 
     ultrasonic:
       enabled: true

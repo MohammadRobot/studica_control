@@ -6,6 +6,8 @@ int32 pin
 int32 n_encoder
 float32 dist_per_tick
 float32 speed
+int32 int_value
+bool hold
 float32 ticks_per_rotation
 float32 wheel_radius
 float32 wheel_separation
