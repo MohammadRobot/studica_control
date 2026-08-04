@@ -189,6 +189,10 @@ if(STUDICA_CONTROL_WITH_HARDWARE)
     ultrasonic_component
   )
 
+  foreach(component_target IN LISTS studica_ros2_control_component_targets)
+    target_link_libraries(${component_target} "${cpp_typesupport_target}")
+  endforeach()
+
   add_executable(manual_composition src/manual_composition.cpp)
   target_link_libraries(manual_composition
     cobra_component
