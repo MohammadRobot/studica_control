@@ -276,7 +276,7 @@ void Parsec::cmd(const std::string &params,
     }
 
     if (params == "get_zone_distance") {
-        const int zone = request.initparams.n_encoder;
+        const int zone = request.index;
         if (zone < 0 || zone >= static_cast<int>(last_zones_)) {
             response->success = false;
             response->message = "invalid zone " + std::to_string(zone);

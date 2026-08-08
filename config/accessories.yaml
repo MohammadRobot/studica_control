@@ -1,0 +1,87 @@
+# Optional VMXPi accessories. Drive motors are intentionally not managed here.
+# Enable only hardware that is physically connected to the robot.
+
+accessory_container:
+  ros__parameters:
+    power:
+      enabled: true
+      battery_count: 1
+
+    cobra:
+      enabled: false
+      sensors: ["cobra_1"]
+      cobra_1:
+        vref: 5.0
+        topic: "cobra_voltage"
+
+    duty_cycle:
+      enabled: false
+      sensors: ["duty_encoder_1"]
+      duty_encoder_1:
+        port: 8
+        topic: "duty_cycle_encoder"
+
+    dio:
+      enabled: false
+      sensors: ["dio_1"]
+      dio_1:
+        pin: 15
+        type: "input"  # input or output
+        topic: "dio_state"
+
+    encoder:
+      enabled: false
+      sensors: ["encoder_1"]
+      encoder_1:
+        port_a: 0
+        port_b: 1
+        topic: "encoder"
+
+    imu:
+      enabled: false
+      name: "imu"
+      topic: "imu"
+
+    light_tower:
+      enabled: false
+      name: "light_tower"
+      pin_continuous: 0
+      pin_red: 1
+      pin_green: 2
+      pin_yellow: 3
+      pin_buzzer: 4
+      default_blink_hz: 1.0
+
+    parsec:
+      enabled: false
+      sensors: ["parsec_1"]
+      parsec_1:
+        transport: "can"  # can or usb
+        can_id: 5
+        serial_port: "/dev/ttyACM0"
+        frame_id: "parsec_link"
+        publish_rate_hz: 15
+        publish_outputs: ["zones", "grid", "pointcloud"]
+
+    servo:
+      enabled: false
+      sensors: ["servo_1"]
+      servo_1:
+        port: 14
+        type: "standard"  # standard, continuous, or linear
+        topic: "servo_angle"
+
+    sharp:
+      enabled: false
+      sensors: ["sharp_1"]
+      sharp_1:
+        port: 22
+        topic: "sharp_range"
+
+    ultrasonic:
+      enabled: false
+      sensors: ["ultrasonic_1"]
+      ultrasonic_1:
+        ping: 8
+        echo: 9
+        topic: "ultrasonic_range"

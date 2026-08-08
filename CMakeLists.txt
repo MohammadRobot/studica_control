@@ -6,279 +6,148 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
-find_package(studica_drivers REQUIRED)
-find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
-find_package(rosidl_typesupport_c REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
-find_package(geometry_msgs REQUIRED)
-find_package(std_srvs REQUIRED)
-find_package(tf2 REQUIRED)
-find_package(tf2_ros REQUIRED)
-find_package(tf2_geometry_msgs REQUIRED)
+find_package(studica_drivers REQUIRED)
 
-get_target_property(STUDICA_DRIVERS_TARGET_TYPE studica_drivers::studica_drivers TYPE)
+# Keep the accessory messages available on development PCs even when the VMXPi
+# SDK is absent. Hardware libraries and the container are built only when the
+# real studica_drivers target is available.
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/DutyCycleEncoderMsg.msg"
+  "msg/EncoderMsg.msg"
+  "msg/ParsecZoneMsg.msg"
+  "srv/SetData.srv"
+  DEPENDENCIES std_msgs
+)
+rosidl_get_typesupport_target(cpp_typesupport_target
+  "${PROJECT_NAME}" "rosidl_typesupport_cpp")
+
+get_target_property(STUDICA_DRIVERS_TARGET_TYPE
+  studica_drivers::studica_drivers TYPE)
 set(STUDICA_CONTROL_WITH_HARDWARE TRUE)
 if(STUDICA_DRIVERS_TARGET_TYPE STREQUAL "INTERFACE_LIBRARY")
-  message(WARNING "studica_drivers built without VMXPi support. Building gamepad-only nodes in studica_ros2_control.")
+  message(STATUS
+    "studica_drivers is in stub mode; skipping VMXPi accessory libraries and executable")
   set(STUDICA_CONTROL_WITH_HARDWARE FALSE)
 endif()
 
-if(STUDICA_CONTROL_WITH_HARDWARE)
-  rosidl_generate_interfaces(${PROJECT_NAME}
-    "msg/DutyCycleEncoderMsg.msg"
-    "msg/EncoderMsg.msg"
-    "msg/InitializeParams.msg"
-    "msg/ParsecZoneMsg.msg"
-    "srv/ControlImu.srv"
-    "srv/SetData.srv"
-    DEPENDENCIES std_msgs
-  )
-  rosidl_get_typesupport_target(cpp_typesupport_target "${PROJECT_NAME}" "rosidl_typesupport_cpp")
-endif()
-
-set(dependencies
-  "geometry_msgs"
-  "nav_msgs"
-  "rclcpp"
-  "rclcpp_components"
-  "sensor_msgs"
-  "std_msgs"
-  "std_srvs"
-  "tf2"
-  "tf2_ros"
-  "tf2_geometry_msgs"
+set(accessory_dependencies
+  rclcpp
+  rclcpp_components
+  sensor_msgs
+  std_msgs
 )
 
-set(studica_ros2_control_include_dirs
+set(accessory_include_dirs
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+  $<INSTALL_INTERFACE:include>
 )
 
-add_library(gamepad_component SHARED src/components/gamepad_component.cpp)
-ament_target_dependencies(gamepad_component ${dependencies})
-rclcpp_components_register_nodes(gamepad_component "studica_ros2_control::GamepadController")
-
-set(studica_ros2_control_component_targets gamepad_component)
-set(studica_ros2_control_export_libraries gamepad_component)
-set(studica_ros2_control_executables)
-
-add_executable(gamepad_teleop src/gamepad_teleop_main.cpp)
-target_link_libraries(gamepad_teleop gamepad_component)
-ament_target_dependencies(gamepad_teleop ${dependencies})
-list(APPEND studica_ros2_control_executables gamepad_teleop)
+set(accessory_component_targets)
 
 if(STUDICA_CONTROL_WITH_HARDWARE)
-  add_library(cobra_component SHARED src/components/cobra_component.cpp)
-  ament_target_dependencies(cobra_component ${dependencies})
-  target_link_libraries(cobra_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(cobra_component "studica_ros2_control::Cobra")
+  macro(add_studica_accessory target source plugin_class)
+    add_library(${target} SHARED ${source})
+    target_compile_features(${target} PUBLIC cxx_std_17)
+    target_include_directories(${target} PUBLIC
+      ${accessory_include_dirs}
+      ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp
+    )
+    ament_target_dependencies(${target} ${accessory_dependencies})
+    target_link_libraries(${target}
+      studica_drivers::studica_drivers
+      "${cpp_typesupport_target}"
+    )
+    rclcpp_components_register_nodes(${target} "${plugin_class}")
+    list(APPEND accessory_component_targets ${target})
+  endmacro()
 
-  add_library(dc_encoder_component SHARED src/components/dc_encoder_component.cpp)
-  ament_target_dependencies(dc_encoder_component ${dependencies})
-  target_link_libraries(dc_encoder_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(dc_encoder_component "studica_ros2_control::DutyCycleEncoder")
+  add_studica_accessory(cobra_component
+    src/components/cobra_component.cpp studica_ros2_control::Cobra)
+  add_studica_accessory(dc_encoder_component
+    src/components/dc_encoder_component.cpp studica_ros2_control::DutyCycleEncoder)
+  add_studica_accessory(dio_component
+    src/components/dio_component.cpp studica_ros2_control::DIO)
+  add_studica_accessory(encoder_component
+    src/components/encoder_component.cpp studica_ros2_control::Encoder)
+  add_studica_accessory(imu_component
+    src/components/imu_component.cpp studica_ros2_control::Imu)
+  add_studica_accessory(light_tower_component
+    src/components/light_tower_component.cpp studica_ros2_control::LightTower)
+  add_studica_accessory(parsec_component
+    src/components/parsec_component.cpp studica_ros2_control::Parsec)
+  add_studica_accessory(power_component
+    src/components/power_component.cpp studica_ros2_control::Power)
+  add_studica_accessory(servo_component
+    src/components/servo_component.cpp studica_ros2_control::Servo)
+  add_studica_accessory(sharp_component
+    src/components/sharp_component.cpp studica_ros2_control::Sharp)
+  add_studica_accessory(ultrasonic_component
+    src/components/ultrasonic_component.cpp studica_ros2_control::Ultrasonic)
 
-  add_library(diff_drive_component SHARED src/components/diff_drive_component.cpp)
-  ament_target_dependencies(diff_drive_component ${dependencies})
-  target_link_libraries(diff_drive_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(diff_drive_component "studica_ros2_control::DiffDrive")
-
-  add_library(diff_drive_odometry SHARED src/components/diff_drive_odometry.cpp)
-  ament_target_dependencies(diff_drive_odometry ${dependencies})
-  rclcpp_components_register_nodes(diff_drive_odometry "studica_ros2_control::DiffOdometry")
-
-  add_library(dio_component SHARED src/components/dio_component.cpp)
-  ament_target_dependencies(dio_component ${dependencies})
-  target_link_libraries(dio_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(dio_component "studica_ros2_control::DIO")
-
-  add_library(encoder_component SHARED src/components/encoder_component.cpp)
-  ament_target_dependencies(encoder_component ${dependencies})
-  target_link_libraries(encoder_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(encoder_component "studica_ros2_control::Encoder")
-
-  add_library(imu_component SHARED src/components/imu_component.cpp)
-  ament_target_dependencies(imu_component ${dependencies})
-  target_link_libraries(imu_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(imu_component "studica_ros2_control::Imu")
-
-  add_library(light_tower_component SHARED src/components/light_tower_component.cpp)
-  ament_target_dependencies(light_tower_component ${dependencies})
-  target_link_libraries(light_tower_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
-  rclcpp_components_register_nodes(light_tower_component "studica_ros2_control::LightTower")
-
-  add_library(mecanum_drive_component SHARED src/components/mecanum_drive_component.cpp)
-  ament_target_dependencies(mecanum_drive_component ${dependencies})
-  target_link_libraries(mecanum_drive_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(mecanum_drive_component "studica_ros2_control::MecanumDrive")
-
-  add_library(mecanum_drive_odometry SHARED src/components/mecanum_drive_odometry.cpp)
-  ament_target_dependencies(mecanum_drive_odometry ${dependencies})
-
-  add_library(parsec_component SHARED src/components/parsec_component.cpp)
-  ament_target_dependencies(parsec_component ${dependencies})
-  target_link_libraries(parsec_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
-  rclcpp_components_register_nodes(parsec_component "studica_ros2_control::Parsec")
-
-  add_library(power_component SHARED src/components/power_component.cpp)
-  ament_target_dependencies(power_component ${dependencies})
-  target_link_libraries(power_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(power_component "studica_ros2_control::Power")
-
-  add_library(servo_component SHARED src/components/servo_component.cpp)
-  ament_target_dependencies(servo_component ${dependencies})
-  target_link_libraries(servo_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(servo_component "studica_ros2_control::Servo")
-
-  add_library(sharp_component SHARED src/components/sharp_component.cpp)
-  ament_target_dependencies(sharp_component ${dependencies})
-  target_link_libraries(sharp_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(sharp_component "studica_ros2_control::Sharp")
-
-  add_library(titan_component SHARED src/components/titan_component.cpp)
-  ament_target_dependencies(titan_component ${dependencies})
-  target_link_libraries(titan_component studica_drivers::studica_drivers "${cpp_typesupport_target}")
-  rclcpp_components_register_nodes(titan_component "studica_ros2_control::Titan")
-
-  add_library(ultrasonic_component SHARED src/components/ultrasonic_component.cpp)
-  ament_target_dependencies(ultrasonic_component ${dependencies})
-  target_link_libraries(ultrasonic_component studica_drivers::studica_drivers)
-  rclcpp_components_register_nodes(ultrasonic_component "studica_ros2_control::Ultrasonic")
-
-  target_link_libraries(diff_drive_component diff_drive_odometry)
-  target_link_libraries(mecanum_drive_component mecanum_drive_odometry)
-
-  list(APPEND studica_ros2_control_component_targets
-    cobra_component
-    dc_encoder_component
-    diff_drive_component
-    diff_drive_odometry
-    dio_component
-    encoder_component
-    imu_component
-    light_tower_component
-    mecanum_drive_component
-    mecanum_drive_odometry
-    parsec_component
-    power_component
-    servo_component
-    sharp_component
-    titan_component
-    ultrasonic_component
+  add_executable(accessory_container src/accessory_container.cpp)
+  target_compile_features(accessory_container PUBLIC cxx_std_17)
+  target_include_directories(accessory_container PUBLIC
+    ${accessory_include_dirs}
+    ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp
   )
-
-  list(APPEND studica_ros2_control_export_libraries
-    cobra_component
-    dc_encoder_component
-    diff_drive_component
-    diff_drive_odometry
-    dio_component
-    encoder_component
-    imu_component
-    light_tower_component
-    mecanum_drive_component
-    parsec_component
-    power_component
-    servo_component
-    sharp_component
-    titan_component
-    ultrasonic_component
-  )
-
-  foreach(component_target IN LISTS studica_ros2_control_component_targets)
-    target_link_libraries(${component_target} "${cpp_typesupport_target}")
-  endforeach()
-
-  add_executable(manual_composition src/manual_composition.cpp)
-  target_link_libraries(manual_composition
-    cobra_component
-    dc_encoder_component
-    diff_drive_component
-    diff_drive_odometry
-    dio_component
-    encoder_component
-    gamepad_component
-    imu_component
-    light_tower_component
-    mecanum_drive_component
-    mecanum_drive_odometry
-    parsec_component
-    power_component
-    servo_component
-    sharp_component
-    titan_component
-    ultrasonic_component
+  ament_target_dependencies(accessory_container ${accessory_dependencies})
+  target_link_libraries(accessory_container
+    ${accessory_component_targets}
     studica_drivers::studica_drivers
+    "${cpp_typesupport_target}"
   )
-  ament_target_dependencies(manual_composition ${dependencies})
-  target_link_libraries(manual_composition "${cpp_typesupport_target}")
-  list(APPEND studica_ros2_control_executables manual_composition)
+
+  install(TARGETS
+    ${accessory_component_targets}
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+  )
+  install(TARGETS accessory_container
+    DESTINATION lib/${PROJECT_NAME}
+  )
 endif()
-
-foreach(target
-  ${studica_ros2_control_component_targets}
-  ${studica_ros2_control_executables}
-)
-  target_compile_features(${target} PUBLIC cxx_std_17)
-  target_include_directories(${target} PUBLIC ${studica_ros2_control_include_dirs})
-  if(STUDICA_CONTROL_WITH_HARDWARE)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp)
-  endif()
-endforeach()
-
-install(TARGETS
-  ${studica_ros2_control_component_targets}
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION bin
-)
-
-install(TARGETS
-  ${studica_ros2_control_executables}
-  DESTINATION lib/${PROJECT_NAME}
-)
 
 install(DIRECTORY include/${PROJECT_NAME}/
   DESTINATION include/${PROJECT_NAME}
 )
-if(STUDICA_CONTROL_WITH_HARDWARE)
-  install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
-    DESTINATION include/${PROJECT_NAME}
-  )
-endif()
-
-install(DIRECTORY
-  launch
+install(DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
-)
-
-install(DIRECTORY
-  config
-  DESTINATION share/${PROJECT_NAME}
+  PATTERN "__pycache__" EXCLUDE
+  PATTERN "*.pyc" EXCLUDE
 )
 
 if(BUILD_TESTING)
-  option(STUDICA_STRICT_LINT "Enable full strict lint checks" OFF)
+  find_package(ament_cmake_pytest REQUIRED)
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_lint_common REQUIRED)
   set(ament_cmake_flake8_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/.flake8")
-  if(NOT STUDICA_STRICT_LINT)
-    # Legacy codebase: enable lint infrastructure first, then tighten checks incrementally.
-    set(AMENT_LINT_AUTO_EXCLUDE
-      ament_cmake_copyright
-      ament_cmake_cpplint
-      ament_cmake_uncrustify
-    )
-  endif()
+  set(AMENT_LINT_AUTO_EXCLUDE
+    ament_cmake_copyright
+    ament_cmake_cpplint
+    ament_cmake_uncrustify
+  )
+  ament_add_pytest_test(accessory_configuration_test
+    test/test_accessory_configuration.py)
   ament_lint_auto_find_test_dependencies()
 endif()
 
 ament_export_include_directories(include)
-ament_export_libraries(${studica_ros2_control_export_libraries})
-ament_export_dependencies(${dependencies})
+if(STUDICA_CONTROL_WITH_HARDWARE)
+  ament_export_libraries(${accessory_component_targets})
+endif()
+ament_export_dependencies(
+  rclcpp
+  rclcpp_components
+  rosidl_default_runtime
+  sensor_msgs
+  std_msgs
+  studica_drivers
+)
 
 ament_package()

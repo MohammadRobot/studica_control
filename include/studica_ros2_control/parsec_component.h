@@ -11,7 +11,7 @@
  *
  * service: /<name>/parsec_cmd (studica_ros2_control/SetData)
  *   get_config          - firmware version and CAN ID (CAN) or GETCONFIG line (USB)
- *   get_zone_distance   - distance for zone index in initparams.n_encoder (mm)
+ *   get_zone_distance   - distance for the requested index (mm)
  *   get_min_distance    - nearest valid zone distance (mm)
  *
  * params (per sensor in params.yaml):

@@ -1,8 +1,10 @@
-string command
-string name
-string component
+# Shared command service for optional accessories.
+#
+# `params` contains the accessory-specific command or value. `index` is used
+# only by accessories that address an individual element, such as a Parsec
+# sensor zone.
 string params
-InitializeParams initparams
+int32 index
 ---
 bool success
 string message

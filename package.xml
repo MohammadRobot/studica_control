@@ -2,35 +2,26 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>studica_ros2_control</name>
-  <version>0.0.0</version>
-  <description>ROS 2 component wrappers for Studica VMXPi drivers, exposing sensor and actuator topics/services.</description>
+  <version>1.0.0</version>
+  <description>Optional ROS 2 accessory components for Studica VMXPi robots.</description>
 
   <maintainer email="alshamsi.mohammad@gmail.com">Mohammad Alshamsi</maintainer>
-
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
-
   <build_depend>rosidl_default_generators</build_depend>
-
   <exec_depend>rosidl_default_runtime</exec_depend>
 
-  <depend>geometry_msgs</depend>
-  <depend>nav_msgs</depend>
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
   <depend>sensor_msgs</depend>
-  <depend>studica_drivers</depend>
   <depend>std_msgs</depend>
-  <depend>std_srvs</depend>
-  <depend>tf2</depend>
-  <depend>tf2_geometry_msgs</depend>
-  <depend>tf2_ros</depend>
-  <exec_depend>joy</exec_depend>
-  <exec_depend>ydlidar_ros2_driver</exec_depend>
+  <depend>studica_drivers</depend>
 
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
+  <test_depend>python3-yaml</test_depend>
 
   <member_of_group>rosidl_interface_packages</member_of_group>
 
