@@ -1,5 +1,10 @@
 #include "studica_ros2_control/imu_component.h"
 
+namespace
+{
+constexpr double kStandardGravityMetersPerSecondSquared = 9.80665;
+}  // namespace
+
 namespace studica_ros2_control {
 
 std::shared_ptr<rclcpp::Node> Imu::initialize(rclcpp::Node *control, std::shared_ptr<VMXPi> vmx) {
@@ -64,9 +69,14 @@ void Imu::publish_data() {
     msg.angular_velocity.y = imu_->GetRawGyroY() * (M_PI / 180.0);
     msg.angular_velocity.z = imu_->GetRawGyroZ() * (M_PI / 180.0);
 
-    msg.linear_acceleration.x = imu_->GetWorldLinearAccelX() * 9.80665; // need to convert g's to m/s^2
-    msg.linear_acceleration.y = imu_->GetWorldLinearAccelY() * 9.80665;
-    msg.linear_acceleration.z = imu_->GetWorldLinearAccelZ() * 9.80665;
+    // REP-145 requires acceleration in the sensor frame named by frame_id.
+    // Raw VMX acceleration retains gravity; downstream estimators may remove it.
+    msg.linear_acceleration.x =
+        imu_->GetRawAccelX() * kStandardGravityMetersPerSecondSquared;
+    msg.linear_acceleration.y =
+        imu_->GetRawAccelY() * kStandardGravityMetersPerSecondSquared;
+    msg.linear_acceleration.z =
+        imu_->GetRawAccelZ() * kStandardGravityMetersPerSecondSquared;
 
     // Populate covariances (3x3 matrices flattened row-major) for EKF weighting (2D use)
     // orientation_covariance: roll, pitch large; yaw modest (~2 deg)^2

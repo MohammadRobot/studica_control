@@ -85,6 +85,11 @@ ros2 topic echo /battery_state --once
 ros2 topic hz /imu
 ```
 
+The accessory `/imu` message follows REP-145. Angular velocity and linear
+acceleration use the `imu_link` sensor axes; acceleration is converted from g
+to m/s^2 and includes gravity. Gravity-corrected VMX world acceleration is not
+published in this sensor-frame message.
+
 Use `ros2 topic info <topic> -v` to see the exact message type and publisher.
 Only check topics for accessories enabled in your YAML file.
 

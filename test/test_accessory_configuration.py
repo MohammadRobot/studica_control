@@ -37,3 +37,10 @@ def test_public_launch_starts_only_the_accessory_container():
     assert 'executable="accessory_container"' in launch_text
     for removed_interface in ("cmd_vel", "gamepad", "mapping", "mecanum"):
         assert removed_interface not in launch_text
+
+
+def test_imu_component_publishes_sensor_frame_acceleration():
+    source = (PACKAGE_ROOT / "src" / "components" / "imu_component.cpp").read_text()
+    for axis in "XYZ":
+        assert f"GetRawAccel{axis}()" in source
+        assert f"GetWorldLinearAccel{axis}()" not in source
